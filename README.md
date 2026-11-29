@@ -80,11 +80,33 @@ uv run shiny-hunter hunt -c configs/example.json --max-attempts 1
 ```
 `--max-attempts` en `0` no tiene límite. `--countdown` funciona igual que en `check`.
 
+### 5. Pegarle a un frame
+El número de frame sale de PokéFinder: el TID, el SID y el spread se eligen ahí. En el campo Delay dejá 0. Si no, el frame que copiás ya viene restado y este comando lo resta otra vez. No usa el JSON. Al terminar el countdown manda el soft reset (`z+x+enter+backspace`) y cuenta los frames desde que aprieta esas teclas. El frame 0 es ese momento. El tiempo que las teclas del soft reset quedan mantenidas se cuentan en el tiempo total a esperar.
+
+Dejá Playback visible y enfocado antes de que el countdown llegue a cero. `--offset` es el atraso de esta máquina en frames (default `0`): si en el primer intento cayó 2 frames tarde, el próximo intento lleva `--offset -2`. `--countdown` es la espera inicial, en segundos (default `5`). F12 corta sin apretar la tecla. Los FPS son 59.7275, los de GBA.
+
+Hay dos modos:
+`static` aprieta Aceptar (`x`) en `frame + offset`. Es el modo para capturar un pokémon estático, ejemplo los starters.
+
+```powershell
+uv run shiny-hunter hit static --frame 21835 --offset -2
+```
+
+`wild` es un encuentro con Sweet Scent. El frame de PokéFinder es el del encuentro, y la `x` sale antes: `frame - scent + offset`. `--scent` son los frames de la animación (default `261`, aire libre). En una cueva son `268`, por el fondo azul. Durante la espera el cursor tiene que estar sobre Sweet Scent: el programa manda una sola `x`.
+
+El `261` es la animación de Oddish. El grito de otro Pokémon, como Surskit, puede durar unos frames más o menos. Si con `--scent 261` el encuentro cae siempre en el mismo frame de más, sumá esa diferencia a `--scent`. Si pediste el `10000` y sale siempre en el `10004`, el próximo intento lleva `--scent 265`. `--offset` no se toca: ese `-2` es el atraso de la máquina y ya está medido con los estáticos. Un intento que se corre y el siguiente no es un fallo suelto: `--scent` se cambia cuando la diferencia se repite.
+
+
+```powershell
+uv run shiny-hunter hit wild --frame 10000 --offset -2 --scent 261
+uv run shiny-hunter hit wild --frame 10000 --offset -2 --scent 268
+```
+
 ## Tests y lint
 ```powershell
 uv run pytest
 uv run ruff check src tests
 uv run ruff format src tests
 ```
-`pytest` cubre la comparación de color, la carga del JSON y el bucle de cacería con un teclado y una pantalla falsos. No abre Playback.
+`pytest` cubre la comparación de color, la carga del JSON, el bucle de cacería y la espera de `hit`, con un teclado y una pantalla falsos. No abre Playback.
 `ruff check` mira errores, imports y unos bugs habituales. `ruff format` deja el indentado en 2 espacios y las líneas en 100 caracteres, como está en `pyproject.toml`.
